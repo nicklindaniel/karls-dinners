@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meal Planner</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #efefed;
+    --text: #1a1a19;
+    --text2: #6b6b67;
+    --text3: #9b9b96;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --teal-bg: #E1F5EE;
+    --teal-border: #9FE1CB;
+    --teal-text: #085041;
+    --teal-mid: #1D9E75;
+    --blue-bg: #E6F1FB;
+    --blue-text: #0C447C;
+    --blue-mid: #378ADD;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --coral-bg: #FAECE7;
+    --coral-text: #712B13;
+    --amber-bg: #FDF3E3;
+    --amber-text: #7A4800;
+    --purple-bg: #F0EAFA;
+    --purple-text: #4A1F8C;
+    --pink-bg: #FAEAF0;
+    --pink-text: #7C1040;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #e8e8e2; --text2: #9b9b96; --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+      --teal-bg: #04342C; --teal-border: #0F6E56; --teal-text: #9FE1CB; --teal-mid: #1D9E75;
+      --blue-bg: #042C53; --blue-text: #B5D4F4; --blue-mid: #378ADD;
+      --green-bg: #173404; --green-text: #C0DD97;
+      --coral-bg: #4A1B0C; --coral-text: #F5C4B3;
+      --amber-bg: #3D2200; --amber-text: #FAC86B;
+      --purple-bg: #1E0D40; --purple-text: #C9ADFF;
+      --pink-bg: #3D0520; --pink-text: #F5A0C0;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  .shell {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--bg);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  .top-bar {
+    position: sticky; top: 0;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 10;
+  }
+  .top-bar h1 { font-size: 18px; font-weight: 600; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 680px;
+    background: var(--bg); border-top: 0.5px solid var(--border);
+    display: flex; z-index: 10;
+  }
+  .nav-btn {
+    flex: 1; padding: 12px 8px 14px; border: none; background: none;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--text3); font-size: 11px; transition: color .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn.active { color: var(--text); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--teal-mid); display: none; margin-top: 1px; }
+  .nav-btn.active .nav-dot { display: block; }
+
+  .view { display: none; padding: 16px; }
+  .view.active { display: block; }
+
+  .notice {
+    background: var(--teal-bg); border: 0.5px solid var(--teal-border);
+    border-radius: var(--radius); padding: 10px 14px;
+    font-size: 13px; color: var(--teal-text); margin-bottom: 14px; display: none;
+  }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-btn {
+    padding: 5px 12px; font-size: 12px; border-radius: 20px;
+    border: 0.5px solid var(--border2); background: var(--bg2);
+    color: var(--text2); cursor: pointer; transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .section-hd { margin-bottom: 10px; }
+  .section-hd h2 { font-size: 16px; font-weight: 600; }
+  .section-hd p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .count-bar {
+    background: var(--bg2); border-radius: var(--radius);
+    padding: 9px 13px; margin-bottom: 10px;
+    font-size: 13px; color: var(--text2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .count-bar strong { color: var(--text); }
+  .count-bar.ok { background: var(--teal-bg); color: var(--teal-text); }
+  .count-bar.ok strong { color: var(--teal-text); }
+  .count-bar.over { background: var(--coral-bg); color: var(--coral-text); }
+
+  .recipe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px; margin-bottom: 20px;
+  }
+
+  .r-card {
+    background: var(--bg); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); padding: 11px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+    position: relative; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .r-card:active { transform: scale(0.98); }
+  .r-card.sel { border: 1.5px solid var(--teal-mid); background: var(--teal-bg); }
+  .r-card.sel .r-name { color: var(--teal-text); }
+  .r-card.dimmed { opacity: 0.35; pointer-events: none; }
+  .r-name { font-size: 13px; font-weight: 500; margin-bottom: 5px; line-height: 1.3; }
+  .r-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 5px; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 20px; }
+  .b-chicken { background: var(--amber-bg); color: var(--amber-text); }
+  .b-fish    { background: var(--blue-bg);  color: var(--blue-text); }
+  .b-beef    { background: var(--coral-bg); color: var(--coral-text); }
+  .b-turkey  { background: var(--purple-bg);color: var(--purple-text); }
+  .b-pork    { background: var(--pink-bg);  color: var(--pink-text); }
+  .b-hp  { background: var(--teal-bg);  color: var(--teal-text); }
+  .b-lf  { background: var(--green-bg); color: var(--green-text); }
+  .r-meta { font-size: 11px; color: var(--text3); }
+  .shared-pip {
+    position: absolute; top: 8px; right: 8px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--blue-mid); display: none;
+  }
+  .r-card.sel .shared-pip.on { display: block; }
+
+  .action-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    padding: 9px 16px; border-radius: var(--radius); font-size: 13px;
+    cursor: pointer; border: 0.5px solid var(--border2);
+    background: var(--bg); color: var(--text); font-weight: 500;
+    transition: background .15s; -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { background: var(--bg2); }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn-primary:active { opacity: .8; }
+
+  .plan-preview { margin-top: 16px; padding-top: 16px; border-top: 0.5px solid var(--border); }
+  .preview-lbl { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: var(--teal-bg); color: var(--teal-text); border: 0.5px solid var(--teal-border); }
+  .shared-summary { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+  .shared-summary span { color: var(--blue-mid); font-weight: 500; }
+
+  .shop-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-mid); flex-shrink: 0; }
+  .shop-cat { margin-bottom: 18px; }
+  .shop-cat-title {
+    font-size: 10px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: .07em;
+    margin-bottom: 6px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border);
+  }
+  .shop-item {
+    display: flex; gap: 10px; padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 14px; align-items: baseline;
+  }
+  .shop-item:last-child { border-bottom: none; }
+  .shop-qty { color: var(--text2); font-size: 13px; min-width: 68px; flex-shrink: 0; }
+  .shop-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue-mid); flex-shrink: 0; margin-left: 6px; position: relative; top: -1px; }
+
+  .today-card { background: var(--bg2); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; }
+  .today-card p { font-size: 12px; color: var(--text2); margin-bottom: 2px; }
+  .today-card h2 { font-size: 20px; font-weight: 600; }
+
+  .recipe-select {
+    width: 100%; padding: 11px 12px; font-size: 14px;
+    border-radius: var(--radius); border: 0.5px solid var(--border2);
+    background: var(--bg); color: var(--text); margin-bottom: 14px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+
+  .recipe-detail { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+  .rd-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .rd-meta { font-size: 13px; color: var(--text2); margin-bottom: 16px; }
+  .rd-section { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .07em; margin: 14px 0 8px; }
+  .rd-ing { display: flex; gap: 10px; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+  .rd-ing:last-child { border-bottom: none; }
+  .rd-ing-qty { color: var(--text2); font-size: 13px; min-width: 84px; flex-shrink: 0; }
+  .rd-step { display: flex; gap: 12px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; line-height: 1.55; }
+  .rd-step:last-child { border-bottom: none; }
+  .rd-step-n { font-size: 13px; font-weight: 600; color: var(--text3); min-width: 18px; padding-top: 1px; flex-shrink: 0; }
+
+  .empty { text-align: center; padding: 48px 16px; color: var(--text2); }
+  .empty strong { display: block; font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="top-bar">
+    <h1>Meal Planner</h1>
+    <span id="week-lbl" style="font-size:12px;color:var(--text3)"></span>
+  </div>
+
+  <div id="notice" class="notice"></div>
+
+  <!-- PLAN -->
+  <div id="view-plan" class="view active">
+    <div class="section-hd">
+      <h2>This week's dinners</h2>
+      <p>High protein · low fat · serves 2 · pick 5–7</p>
+    </div>
+    <div class="count-bar" id="count-bar">
+      <strong id="count-txt">0 selected</strong>
+      <span>tap to select</span>
+    </div>
+
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('chicken',this)">Chicken</button>
+      <button class="filter-btn" onclick="setFilter('fish',this)">Fish</button>
+      <button class="filter-btn" onclick="setFilter('beef',this)">Beef</button>
+      <button class="filter-btn" onclick="setFilter('turkey',this)">Turkey</button>
+      <button class="filter-btn" onclick="setFilter('pork',this)">Pork</button>
+    </div>
+
+    <div class="recipe-grid" id="recipe-grid"></div>
+
+    <div class="action-row">
+      <button class="btn" onclick="clearPlan()">Clear</button>
+      <button class="btn btn-primary" onclick="savePlan()">Save plan</button>
+    </div>
+
+    <div id="plan-preview" class="plan-preview" style="display:none">
+      <div class="preview-lbl">This week's meals</div>
+      <div class="pill-row" id="preview-pills"></div>
+      <div class="shared-summary" id="shared-summary"></div>
+    </div>
+  </div>
+
+  <!-- SHOPPING -->
+  <div id="view-shop" class="view">
+    <div class="action-row">
+      <button class="btn" onclick="copyShop()">Copy list</button>
+    </div>
+    <div class="shop-legend">
+      <span class="legend-dot"></span>
+      Used in multiple meals — buy a larger amount
+    </div>
+    <div id="shop-content"></div>
+  </div>
+
+  <!-- COOK -->
+  <div id="view-cook" class="view">
+    <div class="today-card">
+      <p>Today</p>
+      <h2 id="today-label"></h2>
+    </div>
+    <select class="recipe-select" id="recipe-picker" onchange="renderRecipeDetail()">
+      <option value="">— choose a recipe to cook —</option>
+    </select>
+    <div id="cook-content"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="setView('plan',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      Plan
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-btn" onclick="setView('shop',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/>
+      </svg>
+      Shopping
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-btn" onclick="setView('cook',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a5 5 0 015 5c0 3-2 5-5 7-3-2-5-4-5-7a5 5 0 015-5z"/><line x1="12" y1="22" x2="12" y2="14"/>
+      </svg>
+      Cook
+      <div class="nav-dot"></div>
+    </button>
+  </nav>
+</div>
+
+<script>
+const RECIPES = [
+
+  // ── CHICKEN (15) ──────────────────────────────────────────────
+  {id:'c01',name:'Lemon herb grilled chicken & greens',cat:'chicken',cal:380,prot:46,time:'25 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'2',i:'lemons',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'200g',i:'tenderstem broccoli',c:'fruit & veg'},{q:'100g',i:'spinach',c:'fruit & veg'}],
+   steps:['Marinate chicken in olive oil, lemon juice, garlic and oregano for at least 10 mins.','Heat a griddle or frying pan over high heat. Cook chicken 6–7 mins each side until cooked through (no pink inside).','Steam or boil broccoli 4 mins. Wilt spinach in a hot pan with a splash of water.','Slice chicken and serve over greens with lemon wedges.']},
+
+  {id:'c02',name:'Chicken & roasted veg tray bake',cat:'chicken',cal:400,prot:44,time:'45 min',
+   ing:[{q:'2',i:'chicken thighs (skinless)',c:'meat'},{q:'2',i:'red peppers',c:'fruit & veg'},{q:'1',i:'courgette',c:'fruit & veg'},{q:'1',i:'red onion',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1 tsp',i:'dried thyme',c:'dry goods'}],
+   steps:['Chop all veg into large chunks. Toss with oil, paprika and thyme on a large roasting tray.','Season chicken thighs and place on top of veg.','Roast at 200°C for 35–40 mins until chicken is cooked through and veg is golden at the edges.','Serve straight from the tray.']},
+
+  {id:'c03',name:'Spicy chicken stir fry & rice',cat:'chicken',cal:420,prot:42,time:'25 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'400g',i:'mixed stir fry veg',c:'fruit & veg'},{q:'2 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'sriracha',c:'condiments'},{q:'1 tsp',i:'sesame oil',c:'condiments'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'}],
+   steps:['Cook rice per packet. Slice chicken into strips.','Fry garlic and ginger in a hot wok 1 min. Add chicken and cook 5–6 mins until golden.','Add veg and stir fry 3–4 mins on high heat.','Add soy sauce, sriracha and sesame oil. Toss well and serve over rice.']},
+
+  {id:'c04',name:'Greek chicken & tzatziki bowl',cat:'chicken',cal:390,prot:48,time:'30 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'200g',i:'fat free Greek yoghurt',c:'dairy'},{q:'half',i:'cucumber',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'200g',i:'cherry tomatoes',c:'fruit & veg'},{q:'half',i:'red onion',c:'fruit & veg'}],
+   steps:['Season chicken with oil, oregano, lemon juice and salt. Pan fry 6–7 mins each side.','Make tzatziki: grate cucumber and squeeze out water. Mix with yoghurt, garlic, salt and a squeeze of lemon.','Halve tomatoes, thinly slice red onion.','Slice chicken and serve in bowls with tzatziki, tomatoes and onion.']},
+
+  {id:'c05',name:'Chicken & sweet potato bake',cat:'chicken',cal:430,prot:40,time:'45 min',
+   ing:[{q:'2',i:'chicken thighs (skinless)',c:'meat'},{q:'2 medium',i:'sweet potatoes',c:'fruit & veg'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1 tsp',i:'garlic powder',c:'dry goods'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'200g',i:'green beans',c:'fruit & veg'}],
+   steps:['Cube sweet potatoes. Toss with oil, paprika and garlic powder on a baking tray.','Roast at 200°C for 15 mins. Push to sides and add seasoned chicken thighs.','Roast another 25 mins until chicken is cooked through and potato is golden.','Steam or boil green beans 4 mins. Serve alongside.']},
+
+  {id:'c06',name:'Chicken & spinach stuffed peppers',cat:'chicken',cal:350,prot:40,time:'40 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'3 large',i:'red peppers',c:'fruit & veg'},{q:'150g',i:'spinach',c:'fruit & veg'},{q:'100g',i:'low fat cream cheese',c:'dairy'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'30g',i:'Parmesan',c:'dairy'}],
+   steps:['Dice chicken and fry with garlic until cooked through. Add spinach and wilt.','Remove from heat. Stir in cream cheese and oregano. Season well.','Halve peppers and remove seeds. Fill with chicken mixture. Grate Parmesan over top.','Bake at 190°C for 25 mins until peppers are tender and tops are golden.']},
+
+  {id:'c07',name:'Chicken tikka with yoghurt & rice',cat:'chicken',cal:410,prot:46,time:'35 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'3 tbsp',i:'fat free Greek yoghurt',c:'dairy'},{q:'2 tbsp',i:'tikka masala paste',c:'condiments'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'1 bunch',i:'spring onions',c:'fruit & veg'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'small bunch',i:'coriander',c:'fruit & veg'}],
+   steps:['Mix yoghurt and tikka paste. Coat chicken and marinate 15 mins (or overnight).','Cook rice per packet.','Grill or fry chicken 6–7 mins each side until charred and cooked through.','Slice and serve over rice with spring onions, coriander and lemon wedges.']},
+
+  {id:'c08',name:'Honey mustard chicken & asparagus',cat:'chicken',cal:370,prot:44,time:'30 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'1 tbsp',i:'wholegrain mustard',c:'condiments'},{q:'1 tbsp',i:'honey',c:'dry goods'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'250g',i:'asparagus',c:'fruit & veg'},{q:'1',i:'lemon',c:'fruit & veg'}],
+   steps:['Mix mustard, honey and olive oil. Coat chicken generously.','Fry chicken in a hot pan 6–7 mins each side until cooked through and caramelised.','Snap woody ends off asparagus. Griddle or pan fry 3–4 mins.','Serve chicken sliced over asparagus with lemon squeezed over.']},
+
+  {id:'c09',name:'Chicken & lentil soup',cat:'chicken',cal:360,prot:42,time:'40 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'200g',i:'red lentils',c:'dry goods'},{q:'1L',i:'chicken stock',c:'dry goods'},{q:'2',i:'carrots',c:'fruit & veg'},{q:'2 sticks',i:'celery',c:'fruit & veg'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'cumin',c:'dry goods'}],
+   steps:['Fry diced onion, carrot and celery in a pot for 8 mins. Add garlic and cumin 1 min.','Add rinsed lentils, stock and whole chicken breasts. Bring to a boil.','Simmer 20 mins until lentils are soft and chicken is cooked.','Remove chicken, shred with two forks, return to pot. Season well and serve.']},
+
+  {id:'c10',name:'Sesame chicken noodle bowl',cat:'chicken',cal:430,prot:40,time:'25 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'200g',i:'soba noodles',c:'dry goods'},{q:'2 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'sesame oil',c:'condiments'},{q:'1 tbsp',i:'rice vinegar',c:'condiments'},{q:'1',i:'cucumber',c:'fruit & veg'},{q:'2',i:'spring onions',c:'fruit & veg'},{q:'1 tbsp',i:'sesame seeds',c:'dry goods'}],
+   steps:['Cook soba noodles per packet. Rinse under cold water. Drain well.','Season and pan fry chicken 6–7 mins each side. Slice thinly.','Toss noodles with soy sauce, sesame oil and rice vinegar.','Top with chicken, sliced cucumber and spring onions. Scatter sesame seeds over.']},
+
+  {id:'c11',name:'Chipotle chicken & black bean bowl',cat:'chicken',cal:440,prot:44,time:'30 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'400g tin',i:'black beans',c:'tins & jars'},{q:'1 tbsp',i:'chipotle paste',c:'condiments'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'2',i:'limes',c:'fruit & veg'},{q:'1',i:'avocado',c:'fruit & veg'},{q:'small bunch',i:'coriander',c:'fruit & veg'}],
+   steps:['Rub chicken with chipotle paste and a little oil. Pan fry 6–7 mins each side until cooked through.','Heat drained black beans in a small pan with salt and lime juice.','Cook rice per packet.','Serve chicken sliced over rice and beans, with sliced avocado, coriander and lime.']},
+
+  {id:'c12',name:'Chicken & broccoli pasta',cat:'chicken',cal:460,prot:46,time:'30 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'300g',i:'penne pasta',c:'dry goods'},{q:'1 large head',i:'broccoli',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'40g',i:'Parmesan',c:'dairy'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'pinch',i:'chilli flakes',c:'dry goods'}],
+   steps:['Cook pasta per packet. Add broccoli florets in the last 3 mins. Reserve a cup of pasta water before draining.','Slice chicken into strips, season and fry in oil with garlic and chilli flakes 6–7 mins.','Toss pasta and broccoli with chicken, a splash of pasta water and lemon juice.','Grate Parmesan over to serve.']},
+
+  {id:'c13',name:'Chicken fajita bowls',cat:'chicken',cal:420,prot:42,time:'25 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'2',i:'red peppers',c:'fruit & veg'},{q:'1',i:'red onion',c:'fruit & veg'},{q:'2 tsp',i:'fajita seasoning',c:'dry goods'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'4 tbsp',i:'fat free Greek yoghurt',c:'dairy'},{q:'2',i:'limes',c:'fruit & veg'}],
+   steps:['Slice chicken, peppers and onion into strips. Toss with fajita seasoning and oil.','Cook rice per packet.','Fry chicken and veg in a very hot pan for 8–10 mins, stirring regularly, until slightly charred.','Serve over rice with yoghurt (as a soured cream sub) and lime wedges.']},
+
+  {id:'c14',name:'Baked chicken thighs with tomatoes & olives',cat:'chicken',cal:390,prot:43,time:'45 min',
+   ing:[{q:'4',i:'chicken thighs (skinless)',c:'meat'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'60g',i:'pitted olives',c:'tins & jars'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'200g',i:'tenderstem broccoli',c:'fruit & veg'}],
+   steps:['Season chicken and brown in an oven-safe pan in oil for 3 mins each side.','Add garlic, tomatoes, olives and oregano. Stir around chicken.','Transfer to oven and bake at 190°C for 25 mins until chicken is cooked through.','Steam broccoli 4 mins. Serve alongside.']},
+
+  {id:'c15',name:'Chicken & courgette skewers with couscous',cat:'chicken',cal:400,prot:42,time:'30 min',
+   ing:[{q:'2',i:'chicken breasts',c:'meat'},{q:'2',i:'courgettes',c:'fruit & veg'},{q:'200g',i:'couscous',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'ground cumin',c:'dry goods'},{q:'small bunch',i:'fresh mint',c:'fruit & veg'}],
+   steps:['Cube chicken and slice courgettes. Thread onto skewers alternating. Brush with oil and cumin. Season.','Grill or griddle 10–12 mins, turning, until chicken is cooked through.','Pour boiling water over couscous (equal volume), cover and leave 5 mins. Fluff with a fork. Mix in lemon juice, oil and mint.','Serve skewers over couscous.']},
+
+  // ── FISH (12) ─────────────────────────────────────────────────
+  {id:'f01',name:'Baked salmon with roasted veg',cat:'fish',cal:420,prot:40,time:'30 min',
+   ing:[{q:'2 fillets',i:'salmon',c:'fish'},{q:'2',i:'courgettes',c:'fruit & veg'},{q:'2',i:'red peppers',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'1 tsp',i:'dried dill',c:'dry goods'},{q:'200g',i:'cherry tomatoes',c:'fruit & veg'}],
+   steps:['Chop veg and halve tomatoes. Toss with oil and season. Spread on a baking tray and roast at 200°C for 15 mins.','Place salmon fillets on top of veg. Season with dill, lemon juice and salt.','Bake another 12–14 mins until salmon flakes easily.','Serve straight from the tray with extra lemon.']},
+
+  {id:'f02',name:'Soy & ginger salmon with rice',cat:'fish',cal:440,prot:38,time:'25 min',
+   ing:[{q:'2 fillets',i:'salmon',c:'fish'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'1 tbsp',i:'honey',c:'dry goods'},{q:'1 tsp',i:'sesame oil',c:'condiments'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'200g',i:'pak choi',c:'fruit & veg'}],
+   steps:['Mix soy sauce, grated ginger, honey and sesame oil into a glaze.','Cook rice per packet.','Fry salmon skin-side up in a hot pan 3 mins. Flip, brush with glaze, cook 3–4 more mins.','Halve pak choi and fry in the same pan 2 mins each side.','Serve salmon and pak choi over rice with remaining glaze drizzled over.']},
+
+  {id:'f03',name:'Prawn & courgette stir fry',cat:'fish',cal:320,prot:34,time:'20 min',
+   ing:[{q:'300g',i:'raw king prawns',c:'fish'},{q:'2',i:'courgettes',c:'fruit & veg'},{q:'200g',i:'egg noodles',c:'dry goods'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'oyster sauce',c:'condiments'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'1 tsp',i:'sesame oil',c:'condiments'}],
+   steps:['Cook noodles per packet. Drain and set aside.','Fry garlic and ginger in a hot wok 1 min. Add prawns and cook 2–3 mins until pink.','Add spiralised or sliced courgette. Stir fry 2 mins.','Toss in noodles, soy sauce, oyster sauce and sesame oil. Serve immediately.']},
+
+  {id:'f04',name:'Tuna steak with salsa verde & potatoes',cat:'fish',cal:400,prot:44,time:'30 min',
+   ing:[{q:'2',i:'tuna steaks',c:'fish'},{q:'400g',i:'new potatoes',c:'fruit & veg'},{q:'1 bunch',i:'fresh parsley',c:'fruit & veg'},{q:'1 tbsp',i:'capers',c:'condiments'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 clove',i:'garlic',c:'fruit & veg'}],
+   steps:['Boil new potatoes until tender. Drain and crush lightly with a fork.','Blitz parsley, capers, garlic, lemon juice and olive oil into a rough salsa verde.','Season tuna steaks and sear in a very hot pan 1.5–2 mins each side (keep pink inside).','Serve tuna over potatoes with salsa verde spooned over.']},
+
+  {id:'f05',name:'Cod & chickpea stew',cat:'fish',cal:370,prot:40,time:'30 min',
+   ing:[{q:'2 fillets',i:'cod',c:'fish'},{q:'400g tin',i:'chickpeas',c:'tins & jars'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'1 bunch',i:'fresh parsley',c:'fruit & veg'}],
+   steps:['Fry onion 6 mins. Add garlic and smoked paprika 1 min.','Add chickpeas and tomatoes. Simmer 10 mins. Season well.','Nestle cod fillets into the stew. Cover and simmer gently 8–10 mins until fish flakes.','Scatter parsley over and serve.']},
+
+  {id:'f06',name:'Mackerel with roasted tomatoes & spinach',cat:'fish',cal:380,prot:34,time:'25 min',
+   ing:[{q:'2 fillets',i:'smoked mackerel',c:'fish'},{q:'300g',i:'cherry tomatoes',c:'fruit & veg'},{q:'200g',i:'spinach',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'4 slices',i:'rye bread',c:'bakery'}],
+   steps:['Halve tomatoes. Toss with oil, garlic and salt on a small tray. Roast at 200°C for 15 mins.','Wilt spinach in a hot pan with a splash of water. Season and squeeze over lemon.','Warm mackerel fillets under the grill or in the oven for 5 mins.','Serve mackerel over spinach with roasted tomatoes and rye bread on the side.']},
+
+  {id:'f07',name:'Garlic butter prawns & couscous',cat:'fish',cal:390,prot:36,time:'20 min',
+   ing:[{q:'300g',i:'raw king prawns',c:'fish'},{q:'200g',i:'couscous',c:'dry goods'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'20g',i:'butter',c:'dairy'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'small bunch',i:'fresh parsley',c:'fruit & veg'},{q:'pinch',i:'chilli flakes',c:'dry goods'},{q:'1',i:'cucumber',c:'fruit & veg'}],
+   steps:['Pour boiling water over couscous (equal volume). Cover 5 mins. Fluff with fork. Mix in lemon juice and diced cucumber.','Melt butter in a pan over medium-high heat. Add garlic and chilli flakes 30 seconds.','Add prawns and cook 2–3 mins until pink and curled. Season well.','Serve prawns over couscous, scattered with parsley.']},
+
+  {id:'f08',name:'Lemon pepper baked cod & broccoli',cat:'fish',cal:310,prot:42,time:'25 min',
+   ing:[{q:'2 fillets',i:'cod',c:'fish'},{q:'1 large head',i:'broccoli',c:'fruit & veg'},{q:'2',i:'lemons',c:'fruit & veg'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'black pepper',c:'dry goods'},{q:'2 cloves',i:'garlic',c:'fruit & veg'}],
+   steps:['Place cod on a lined baking tray. Drizzle with oil, lemon juice, crushed garlic and lots of black pepper.','Cut broccoli into florets and add to tray around the fish.','Bake at 200°C for 18–20 mins until fish is flaky and broccoli tips are slightly crisp.','Serve immediately with extra lemon.']},
+
+  {id:'f09',name:'Tuna & white bean salad',cat:'fish',cal:340,prot:38,time:'10 min',
+   ing:[{q:'2 tins',i:'tuna in spring water',c:'tins & jars'},{q:'400g tin',i:'cannellini beans',c:'tins & jars'},{q:'200g',i:'cherry tomatoes',c:'fruit & veg'},{q:'half',i:'red onion',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'},{q:'small bunch',i:'fresh parsley',c:'fruit & veg'},{q:'100g',i:'rocket',c:'fruit & veg'}],
+   steps:['Drain tuna and beans. Halve tomatoes. Thinly slice red onion.','Combine tuna, beans, tomatoes and onion in a large bowl.','Dress with olive oil, lemon juice and plenty of black pepper.','Toss through rocket and parsley. Serve immediately.']},
+
+  {id:'f10',name:'Teriyaki salmon & edamame rice',cat:'fish',cal:470,prot:42,time:'30 min',
+   ing:[{q:'2 fillets',i:'salmon',c:'fish'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'200g',i:'frozen edamame',c:'frozen'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'honey',c:'dry goods'},{q:'1 tsp',i:'rice vinegar',c:'condiments'},{q:'2',i:'spring onions',c:'fruit & veg'},{q:'1 tbsp',i:'sesame seeds',c:'dry goods'}],
+   steps:['Mix soy, honey and rice vinegar into a teriyaki glaze.','Cook rice per packet. Stir in cooked edamame at the end.','Pan fry salmon skin-side down 4 mins. Flip, brush with glaze and cook 2–3 more mins.','Serve over edamame rice, scattered with spring onions and sesame seeds.']},
+
+  {id:'f11',name:'Spiced fish tacos',cat:'fish',cal:390,prot:36,time:'25 min',
+   ing:[{q:'2 fillets',i:'cod',c:'fish'},{q:'8',i:'small corn tortillas',c:'bakery'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1 tsp',i:'cumin',c:'dry goods'},{q:'2',i:'limes',c:'fruit & veg'},{q:'4 tbsp',i:'fat free Greek yoghurt',c:'dairy'},{q:'quarter',i:'red cabbage',c:'fruit & veg'},{q:'small bunch',i:'coriander',c:'fruit & veg'}],
+   steps:['Shred red cabbage finely. Toss with lime juice and a pinch of salt.','Season cod with paprika, cumin, salt and a little oil. Fry 3–4 mins each side until crispy and cooked through.','Warm tortillas in a dry pan.','Break fish into chunks. Build tacos with fish, cabbage slaw, yoghurt and coriander. Serve with lime.']},
+
+  {id:'f12',name:'Prawn & tomato pasta',cat:'fish',cal:430,prot:36,time:'25 min',
+   ing:[{q:'300g',i:'raw king prawns',c:'fish'},{q:'300g',i:'spaghetti',c:'dry goods'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'pinch',i:'chilli flakes',c:'dry goods'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'small bunch',i:'fresh parsley',c:'fruit & veg'},{q:'1',i:'lemon',c:'fruit & veg'}],
+   steps:['Cook spaghetti per packet. Reserve a cup of pasta water before draining.','Fry garlic and chilli flakes in oil 1 min. Add prawns and cook 2–3 mins until pink.','Add tomatoes and simmer 5 mins. Season well.','Toss spaghetti through sauce with a splash of pasta water. Serve with parsley and lemon.']},
+
+  // ── BEEF (10) ─────────────────────────────────────────────────
+  {id:'b01',name:'Lean beef stir fry with noodles',cat:'beef',cal:440,prot:40,time:'25 min',
+   ing:[{q:'300g',i:'lean beef steak',c:'meat'},{q:'200g',i:'egg noodles',c:'dry goods'},{q:'400g',i:'mixed stir fry veg',c:'fruit & veg'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'oyster sauce',c:'condiments'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'1 tsp',i:'sesame oil',c:'condiments'}],
+   steps:['Slice steak thinly against the grain. Cook noodles per packet.','Fry garlic and ginger in a screaming hot wok 30 seconds. Add beef and sear 2–3 mins.','Add veg and stir fry 3 mins. Toss in noodles, soy sauce, oyster sauce and sesame oil.','Serve immediately.']},
+
+  {id:'b02',name:'Beef & lentil bolognese',cat:'beef',cal:450,prot:42,time:'40 min',
+   ing:[{q:'250g',i:'lean beef mince (5% fat)',c:'meat'},{q:'150g',i:'red lentils',c:'dry goods'},{q:'300g',i:'spaghetti',c:'dry goods'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'2',i:'carrots',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'30g',i:'Parmesan',c:'dairy'}],
+   steps:['Fry diced onion, carrot and garlic 6 mins. Add mince and brown well.','Add rinsed lentils, tomatoes, oregano and 200ml water. Simmer 20 mins until lentils are soft.','Cook spaghetti per packet.','Serve bolognese over pasta with grated Parmesan.']},
+
+  {id:'b03',name:'Steak with chimichurri & roasted peppers',cat:'beef',cal:420,prot:44,time:'30 min',
+   ing:[{q:'2',i:'lean sirloin steaks',c:'meat'},{q:'3',i:'red peppers',c:'fruit & veg'},{q:'1 bunch',i:'fresh parsley',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tbsp',i:'red wine vinegar',c:'condiments'},{q:'pinch',i:'chilli flakes',c:'dry goods'}],
+   steps:['Slice peppers and roast at 200°C for 25 mins until soft and starting to char.','Make chimichurri: finely chop parsley and garlic. Mix with oil, vinegar, chilli flakes and salt.','Season steaks generously. Sear in a hot pan 2–3 mins each side for medium. Rest 5 mins.','Serve steaks sliced with chimichurri and roasted peppers.']},
+
+  {id:'b04',name:'Beef & vegetable soup',cat:'beef',cal:360,prot:38,time:'45 min',
+   ing:[{q:'250g',i:'lean beef stewing steak',c:'meat'},{q:'1L',i:'beef stock',c:'dry goods'},{q:'3',i:'carrots',c:'fruit & veg'},{q:'3 sticks',i:'celery',c:'fruit & veg'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1 tsp',i:'dried thyme',c:'dry goods'}],
+   steps:['Dice beef into small cubes. Brown in batches in a hot pot. Set aside.','Fry diced onion, carrot and celery 6 mins. Add garlic and thyme 1 min.','Return beef to pot. Add tomatoes and stock. Bring to a boil.','Simmer 30 mins until beef is tender. Season generously.']},
+
+  {id:'b05',name:'Korean beef rice bowl',cat:'beef',cal:460,prot:40,time:'25 min',
+   ing:[{q:'300g',i:'lean beef mince (5% fat)',c:'meat'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'sesame oil',c:'condiments'},{q:'1 tbsp',i:'honey',c:'dry goods'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'3',i:'spring onions',c:'fruit & veg'},{q:'1 tbsp',i:'sesame seeds',c:'dry goods'}],
+   steps:['Cook rice per packet.','Fry garlic and ginger in a hot pan 1 min. Add mince and brown well, breaking it up.','Stir in soy sauce, sesame oil and honey. Cook 2 more mins.','Serve over rice, topped with spring onions and sesame seeds.']},
+
+  {id:'b06',name:'Beef & black bean tacos',cat:'beef',cal:450,prot:40,time:'25 min',
+   ing:[{q:'250g',i:'lean beef mince (5% fat)',c:'meat'},{q:'400g tin',i:'black beans',c:'tins & jars'},{q:'8',i:'small corn tortillas',c:'bakery'},{q:'2 tsp',i:'fajita seasoning',c:'dry goods'},{q:'200g',i:'cherry tomatoes',c:'fruit & veg'},{q:'1',i:'avocado',c:'fruit & veg'},{q:'2',i:'limes',c:'fruit & veg'}],
+   steps:['Fry mince with fajita seasoning until browned. Add drained black beans and stir through.','Warm tortillas in a dry pan. Halve tomatoes. Slice avocado.','Build tacos: beef and beans, tomatoes, avocado, squeeze of lime.']},
+
+  {id:'b07',name:'Beef & broccoli with rice',cat:'beef',cal:430,prot:42,time:'25 min',
+   ing:[{q:'300g',i:'lean beef steak',c:'meat'},{q:'1 large head',i:'broccoli',c:'fruit & veg'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'oyster sauce',c:'condiments'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'cornflour',c:'dry goods'},{q:'1 tsp',i:'sesame oil',c:'condiments'}],
+   steps:['Slice beef thinly. Toss with cornflour and soy sauce. Cook rice per packet.','Blanch broccoli florets in boiling water 2 mins. Drain.','Sear beef in a very hot wok 2–3 mins. Add garlic, then broccoli.','Add oyster sauce and sesame oil. Toss and serve over rice.']},
+
+  {id:'b08',name:'Stuffed peppers with lean beef',cat:'beef',cal:400,prot:38,time:'45 min',
+   ing:[{q:'250g',i:'lean beef mince (5% fat)',c:'meat'},{q:'4 large',i:'red peppers',c:'fruit & veg'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'150g',i:'basmati rice',c:'dry goods'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'30g',i:'Parmesan',c:'dairy'}],
+   steps:['Cook rice per packet. Fry onion and garlic 5 mins. Add mince and brown.','Stir in tomatoes, paprika and cooked rice. Season well.','Halve peppers and remove seeds. Fill with mince mixture. Grate Parmesan over top.','Bake at 190°C for 25–30 mins until peppers are tender.']},
+
+  {id:'b09',name:'Lean beef chilli',cat:'beef',cal:420,prot:42,time:'40 min',
+   ing:[{q:'300g',i:'lean beef mince (5% fat)',c:'meat'},{q:'400g tin',i:'kidney beans',c:'tins & jars'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'2 tsp',i:'chilli powder',c:'dry goods'},{q:'1 tsp',i:'cumin',c:'dry goods'},{q:'300g',i:'basmati rice',c:'dry goods'}],
+   steps:['Fry onion and garlic 6 mins. Add mince and brown well.','Add chilli powder and cumin — cook 1 min. Add tomatoes and beans.','Simmer 20 mins until thick. Season well.','Serve over cooked rice.']},
+
+  {id:'b10',name:'Beef & sweet potato curry',cat:'beef',cal:450,prot:40,time:'50 min',
+   ing:[{q:'300g',i:'lean beef stewing steak',c:'meat'},{q:'2 medium',i:'sweet potatoes',c:'fruit & veg'},{q:'400ml tin',i:'light coconut milk',c:'tins & jars'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'2 tbsp',i:'curry powder',c:'dry goods'},{q:'300g',i:'basmati rice',c:'dry goods'}],
+   steps:['Brown diced beef in batches. Set aside. Fry onion 6 mins. Add garlic and curry powder 2 mins.','Add beef back with tomatoes, coconut milk and 200ml water. Simmer 25 mins.','Add cubed sweet potato. Simmer 15 more mins until tender.','Serve over basmati rice.']},
+
+  // ── TURKEY (6) ────────────────────────────────────────────────
+  {id:'t01',name:'Turkey meatballs & tomato sauce',cat:'turkey',cal:400,prot:44,time:'35 min',
+   ing:[{q:'400g',i:'turkey mince',c:'meat'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'300g',i:'spaghetti',c:'dry goods'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'30g',i:'Parmesan',c:'dairy'},{q:'small bunch',i:'fresh parsley',c:'fruit & veg'}],
+   steps:['Mix turkey mince with half the garlic, salt and pepper. Shape into small balls.','Brown meatballs in oil all over, set aside. Fry onion 6 mins, add remaining garlic and oregano.','Add tomatoes and meatballs. Simmer 15 mins until meatballs are cooked through.','Cook spaghetti per packet. Serve with sauce, Parmesan and parsley.']},
+
+  {id:'t02',name:'Turkey burger with sweet potato fries',cat:'turkey',cal:430,prot:46,time:'40 min',
+   ing:[{q:'400g',i:'turkey mince',c:'meat'},{q:'2',i:'burger buns (wholemeal)',c:'bakery'},{q:'2 medium',i:'sweet potatoes',c:'fruit & veg'},{q:'1 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1',i:'iceberg lettuce',c:'fruit & veg'},{q:'2',i:'tomatoes',c:'fruit & veg'},{q:'2 tbsp',i:'fat free Greek yoghurt',c:'dairy'}],
+   steps:['Cut sweet potatoes into thin fries. Toss with oil and paprika. Roast at 200°C for 30–35 mins.','Season turkey mince and shape into 2 patties. Fry 5–6 mins each side until cooked through.','Build burgers with lettuce, tomato and yoghurt (as a mayo sub).','Serve with sweet potato fries.']},
+
+  {id:'t03',name:'Turkey & vegetable stir fry',cat:'turkey',cal:370,prot:42,time:'25 min',
+   ing:[{q:'400g',i:'turkey mince',c:'meat'},{q:'400g',i:'mixed stir fry veg',c:'fruit & veg'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'hoisin sauce',c:'condiments'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'1 tsp',i:'sesame oil',c:'condiments'}],
+   steps:['Cook rice per packet.','Fry garlic and ginger in a hot wok 1 min. Add turkey mince and cook, breaking up, until browned.','Add veg and stir fry 3–4 mins on high heat.','Add soy, hoisin and sesame oil. Toss well. Serve over rice.']},
+
+  {id:'t04',name:'Turkey & lentil soup',cat:'turkey',cal:350,prot:40,time:'40 min',
+   ing:[{q:'300g',i:'turkey mince',c:'meat'},{q:'200g',i:'red lentils',c:'dry goods'},{q:'1L',i:'chicken stock',c:'dry goods'},{q:'2',i:'carrots',c:'fruit & veg'},{q:'2 sticks',i:'celery',c:'fruit & veg'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'turmeric',c:'dry goods'}],
+   steps:['Fry onion, carrot and celery 8 mins. Add garlic and turmeric 1 min.','Add turkey mince and cook, breaking it up, until no longer pink.','Add rinsed lentils and stock. Simmer 20 mins until lentils are soft. Season generously.']},
+
+  {id:'t05',name:'Chipotle turkey rice bowl',cat:'turkey',cal:420,prot:44,time:'25 min',
+   ing:[{q:'400g',i:'turkey mince',c:'meat'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'1 tbsp',i:'chipotle paste',c:'condiments'},{q:'400g tin',i:'kidney beans',c:'tins & jars'},{q:'2',i:'limes',c:'fruit & veg'},{q:'1',i:'avocado',c:'fruit & veg'},{q:'small bunch',i:'coriander',c:'fruit & veg'}],
+   steps:['Cook rice per packet.','Fry turkey mince until browned. Stir in chipotle paste and drained beans. Cook 3 mins.','Serve over rice with sliced avocado, coriander and lime wedges.']},
+
+  {id:'t06',name:'Turkey stuffed courgettes',cat:'turkey',cal:360,prot:40,time:'45 min',
+   ing:[{q:'400g',i:'turkey mince',c:'meat'},{q:'4 large',i:'courgettes',c:'fruit & veg'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'dried oregano',c:'dry goods'},{q:'60g',i:'feta cheese',c:'dairy'}],
+   steps:['Halve courgettes lengthways and scoop out flesh. Chop scooped flesh.','Fry onion, garlic and courgette flesh 5 mins. Add turkey mince and brown.','Stir in tomatoes and oregano. Simmer 8 mins. Season well.','Fill courgette boats with turkey mixture. Crumble feta over top. Bake at 190°C for 25 mins.']},
+
+  // ── PORK (7) ──────────────────────────────────────────────────
+  {id:'p01',name:'Pork tenderloin with roasted veg',cat:'pork',cal:390,prot:46,time:'40 min',
+   ing:[{q:'400g',i:'pork tenderloin',c:'meat'},{q:'2',i:'red peppers',c:'fruit & veg'},{q:'1',i:'courgette',c:'fruit & veg'},{q:'1',i:'red onion',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'smoked paprika',c:'dry goods'},{q:'1',i:'lemon',c:'fruit & veg'}],
+   steps:['Chop veg into chunks. Toss with oil and paprika on a large roasting tray. Roast at 200°C for 15 mins.','Season pork tenderloin all over. Place on top of veg.','Roast 20–25 mins until pork is cooked through (no pink inside). Rest 5 mins.','Slice and serve over roasted veg with lemon squeezed over.']},
+
+  {id:'p02',name:'Pork & ginger stir fry',cat:'pork',cal:410,prot:40,time:'25 min',
+   ing:[{q:'300g',i:'lean pork fillet',c:'meat'},{q:'400g',i:'mixed stir fry veg',c:'fruit & veg'},{q:'200g',i:'egg noodles',c:'dry goods'},{q:'3 tbsp',i:'soy sauce',c:'condiments'},{q:'1 tbsp',i:'honey',c:'dry goods'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'sesame oil',c:'condiments'}],
+   steps:['Slice pork thinly. Cook noodles per packet.','Fry garlic and ginger in a hot wok 1 min. Add pork and sear 3–4 mins.','Add veg and stir fry 3 mins. Add noodles, soy sauce, honey and sesame oil. Toss and serve.']},
+
+  {id:'p03',name:'Pork & apple traybake',cat:'pork',cal:400,prot:42,time:'45 min',
+   ing:[{q:'2',i:'lean pork chops',c:'meat'},{q:'2',i:'eating apples',c:'fruit & veg'},{q:'1',i:'red onion',c:'fruit & veg'},{q:'300g',i:'new potatoes',c:'fruit & veg'},{q:'2 tbsp',i:'olive oil',c:'dry goods'},{q:'1 tsp',i:'dried rosemary',c:'dry goods'},{q:'200g',i:'tenderstem broccoli',c:'fruit & veg'}],
+   steps:['Halve new potatoes. Slice apple and onion. Toss potatoes with oil and rosemary on a tray.','Roast at 200°C for 20 mins. Add pork chops, apple and onion to the tray.','Roast another 20 mins until pork is cooked through and apples are soft.','Steam broccoli 4 mins. Serve alongside.']},
+
+  {id:'p04',name:'Pork meatballs in tomato sauce',cat:'pork',cal:420,prot:40,time:'35 min',
+   ing:[{q:'400g',i:'lean pork mince',c:'meat'},{q:'400g tin',i:'chopped tomatoes',c:'tins & jars'},{q:'300g',i:'spaghetti',c:'dry goods'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'1 tsp',i:'fennel seeds',c:'dry goods'},{q:'30g',i:'Parmesan',c:'dairy'}],
+   steps:['Mix pork mince with fennel seeds, salt and pepper. Shape into balls.','Brown meatballs in oil all over. Set aside. Fry onion and garlic 5 mins.','Add tomatoes, return meatballs. Simmer 15 mins until cooked through.','Serve over spaghetti with Parmesan.']},
+
+  {id:'p05',name:'Hoisin pork lettuce cups',cat:'pork',cal:360,prot:38,time:'20 min',
+   ing:[{q:'400g',i:'lean pork mince',c:'meat'},{q:'2 tbsp',i:'hoisin sauce',c:'condiments'},{q:'2 tbsp',i:'soy sauce',c:'condiments'},{q:'1 head',i:'little gem lettuce',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'thumb',i:'fresh ginger',c:'fruit & veg'},{q:'1 bunch',i:'spring onions',c:'fruit & veg'},{q:'1 tbsp',i:'sesame seeds',c:'dry goods'}],
+   steps:['Fry garlic and ginger 1 min. Add pork mince and cook until browned, breaking it up.','Stir in hoisin and soy sauce. Cook 2 more mins.','Separate lettuce leaves into cups. Fill with pork mixture.','Top with sliced spring onions and sesame seeds. Serve immediately.']},
+
+  {id:'p06',name:'Pork & sweet potato curry',cat:'pork',cal:430,prot:40,time:'40 min',
+   ing:[{q:'300g',i:'lean pork fillet',c:'meat'},{q:'2 medium',i:'sweet potatoes',c:'fruit & veg'},{q:'400ml tin',i:'light coconut milk',c:'tins & jars'},{q:'1',i:'onion',c:'fruit & veg'},{q:'3 cloves',i:'garlic',c:'fruit & veg'},{q:'2 tbsp',i:'Thai red curry paste',c:'condiments'},{q:'300g',i:'basmati rice',c:'dry goods'},{q:'200g',i:'spinach',c:'fruit & veg'}],
+   steps:['Cube pork. Brown in a hot pan in batches. Set aside.','Fry onion 5 mins. Add garlic and curry paste 2 mins. Add coconut milk and 200ml water.','Add pork and cubed sweet potato. Simmer 20 mins until tender.','Stir in spinach until wilted. Serve over basmati rice.']},
+
+  {id:'p07',name:'Pork tenderloin with mustard & lentils',cat:'pork',cal:420,prot:46,time:'40 min',
+   ing:[{q:'400g',i:'pork tenderloin',c:'meat'},{q:'300g',i:'puy lentils',c:'dry goods'},{q:'1L',i:'chicken stock',c:'dry goods'},{q:'2 tbsp',i:'wholegrain mustard',c:'condiments'},{q:'1',i:'onion',c:'fruit & veg'},{q:'2',i:'carrots',c:'fruit & veg'},{q:'2 sticks',i:'celery',c:'fruit & veg'},{q:'small bunch',i:'fresh parsley',c:'fruit & veg'}],
+   steps:['Simmer puy lentils in stock with diced onion, carrot and celery for 25–30 mins until tender. Drain excess stock. Season.','Rub pork with mustard, salt and pepper. Roast at 200°C for 22–25 mins. Rest 5 mins.','Slice pork and serve over lentils, scattered with parsley.']}
+];
+
+const CAT_ORDER=['meat','fish','fruit & veg','dairy','bakery','frozen','tins & jars','dry goods','condiments'];
+const CATS={chicken:'b-chicken',fish:'b-fish',beef:'b-beef',turkey:'b-turkey',pork:'b-pork'};
+const CAT_LABELS={chicken:'Chicken',fish:'Fish & seafood',beef:'Beef',turkey:'Turkey',pork:'Pork'};
+const MIN=5,MAX=7;
+let selected=new Set();
+let activeFilter='all';
+
+function getWeekLabel(){
+  const now=new Date(),mon=new Date(now);
+  mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return 'w/c '+f(mon);
+}
+
+function getShared(){
+  if(selected.size<2)return new Set();
+  const counts={};
+  selected.forEach(id=>{
+    const r=RECIPES.find(x=>x.id===id);
+    if(r)r.ing.forEach(i=>{counts[i.i]=(counts[i.i]||0)+1;});
+  });
+  return new Set(Object.entries(counts).filter(([,v])=>v>1).map(([k])=>k));
+}
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem('meal-plan-friend-v1');
+    if(raw){const d=JSON.parse(raw);selected=new Set(d.sel||[]);}
+  }catch(e){}
+  renderAll();
+}
+
+function savePlan(){
+  try{
+    localStorage.setItem('meal-plan-friend-v1',JSON.stringify({sel:[...selected]}));
+    showNotice('Plan saved.');
+  }catch(e){showNotice('Could not save. Try again.');}
+}
+
+function showNotice(msg){
+  const n=document.getElementById('notice');
+  n.textContent=msg;n.style.display='block';
+  setTimeout(()=>n.style.display='none',3000);
+}
+
+function clearPlan(){
+  if(!confirm('Clear this week\'s plan?'))return;
+  selected=new Set();renderAll();
+}
+
+function setFilter(f,btn){
+  activeFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function toggle(id){
+  if(selected.has(id)){selected.delete(id);}
+  else if(selected.size<MAX){selected.add(id);}
+  renderAll();
+}
+
+function renderGrid(){
+  const shared=getShared();
+  const visible=activeFilter==='all'?RECIPES:RECIPES.filter(r=>r.cat===activeFilter);
+  document.getElementById('recipe-grid').innerHTML=visible.map(r=>{
+    const sel=selected.has(r.id);
+    const dim=!sel&&selected.size>=MAX;
+    const hasShared=sel&&r.ing.some(i=>shared.has(i.i));
+    return `<div class="r-card${sel?' sel':''}${dim?' dimmed':''}" onclick="toggle('${r.id}')">
+      <div class="shared-pip${hasShared?' on':''}"></div>
+      <div class="r-name">${r.name}</div>
+      <div class="r-badges">
+        <span class="badge ${CATS[r.cat]}">${CAT_LABELS[r.cat]}</span>
+        <span class="badge b-hp">High protein</span>
+        <span class="badge b-lf">Low fat</span>
+      </div>
+      <div class="r-meta">${r.cal} kcal · ${r.prot}g protein · ${r.time}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCountBar(){
+  const n=selected.size,el=document.getElementById('count-bar');
+  const txt=document.getElementById('count-txt');
+  el.className='count-bar'+(n>=MIN&&n<=MAX?' ok':n>MAX?' over':'');
+  txt.textContent=n===0?'0 selected — pick 5 to 7':
+    n<MIN?`${n} selected — pick at least ${MIN}`:
+    n>MAX?`${n} selected — max is ${MAX}`:
+    `${n} selected ✓`;
+}
+
+function renderPreview(){
+  const el=document.getElementById('plan-preview');
+  if(!selected.size){el.style.display='none';return;}
+  el.style.display='block';
+  const shared=getShared();
+  document.getElementById('preview-pills').innerHTML=
+    [...selected].map(id=>{const r=RECIPES.find(x=>x.id===id);return r?`<span class="pill">${r.name}</span>`:''}).join('');
+  const ss=document.getElementById('shared-summary');
+  ss.innerHTML=shared.size?`<span>Shared ingredients:</span> ${[...shared].join(', ')} — buy once, use across multiple meals.`:'';
+}
+
+function renderShop(){
+  const el=document.getElementById('shop-content');
+  if(!selected.size){
+    el.innerHTML='<div class="empty"><strong>No meals selected yet</strong>Head to Plan to choose this week\'s dinners.</div>';
+    return;
+  }
+  const shared=getShared();
+  const merged={};
+  selected.forEach(id=>{
+    const r=RECIPES.find(x=>x.id===id);
+    if(!r)return;
+    r.ing.forEach(i=>{if(!merged[i.i])merged[i.i]={q:i.q,c:i.c};});
+  });
+  const byCat={};
+  Object.entries(merged).forEach(([item,d])=>{
+    if(!byCat[d.c])byCat[d.c]=[];
+    byCat[d.c].push({item,q:d.q,shared:shared.has(item)});
+  });
+  const sorted=CAT_ORDER.filter(c=>byCat[c]).concat(Object.keys(byCat).filter(c=>!CAT_ORDER.includes(c)));
+  el.innerHTML=sorted.map(cat=>`<div class="shop-cat">
+    <div class="shop-cat-title">${cat}</div>
+    ${byCat[cat].map(i=>`<div class="shop-item"><span class="shop-qty">${i.q}</span>${i.item}${i.shared?'<span class="shop-dot"></span>':''}</div>`).join('')}
+  </div>`).join('');
+}
+
+function copyShop(){
+  if(!selected.size){alert('No meals selected yet.');return;}
+  const merged={};
+  selected.forEach(id=>{const r=RECIPES.find(x=>x.id===id);if(!r)return;r.ing.forEach(i=>{if(!merged[i.i])merged[i.i]={q:i.q,c:i.c};});});
+  const byCat={};
+  Object.entries(merged).forEach(([item,d])=>{if(!byCat[d.c])byCat[d.c]=[];byCat[d.c].push({item,q:d.q});});
+  let txt='WEEKLY SHOPPING LIST\n\n';
+  const sorted=CAT_ORDER.filter(c=>byCat[c]).concat(Object.keys(byCat).filter(c=>!CAT_ORDER.includes(c)));
+  sorted.forEach(cat=>{txt+=cat.toUpperCase()+'\n';byCat[cat].forEach(i=>txt+=`  ${i.q}  ${i.item}\n`);txt+='\n';});
+  navigator.clipboard.writeText(txt).then(()=>showNotice('Shopping list copied to clipboard.'));
+}
+
+function renderCook(){
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('today-label').textContent=days[new Date().getDay()];
+  const picker=document.getElementById('recipe-picker');
+  const cur=picker.value;
+  picker.innerHTML='<option value="">— choose a recipe to cook —</option>';
+  if(selected.size){
+    [...selected].forEach(id=>{
+      const r=RECIPES.find(x=>x.id===id);
+      if(!r)return;
+      const o=document.createElement('option');
+      o.value=id;o.textContent=r.name;
+      picker.appendChild(o);
+    });
+    if(cur)picker.value=cur;
+  } else {
+    document.getElementById('cook-content').innerHTML='<div class="empty"><strong>No meals planned</strong>Save a plan first, then come back here to cook.</div>';
+  }
+  renderRecipeDetail();
+}
+
+function renderRecipeDetail(){
+  const id=document.getElementById('recipe-picker').value;
+  const el=document.getElementById('cook-content');
+  if(!id){el.innerHTML='';return;}
+  const r=RECIPES.find(x=>x.id===id);
+  if(!r){el.innerHTML='';return;}
+  el.innerHTML=`<div class="recipe-detail">
+    <div class="rd-name">${r.name}</div>
+    <div class="rd-meta">Serves 2 &nbsp;·&nbsp; ${r.time} &nbsp;·&nbsp; ${r.cal} kcal &nbsp;·&nbsp; ${r.prot}g protein</div>
+    <div class="rd-section">Ingredients</div>
+    ${r.ing.map(i=>`<div class="rd-ing"><span class="rd-ing-qty">${i.q}</span>${i.i}</div>`).join('')}
+    <div class="rd-section">Method</div>
+    ${r.steps.map((s,n)=>`<div class="rd-step"><span class="rd-step-n">${n+1}</span><span>${s}</span></div>`).join('')}
+  </div>`;
+}
+
+function renderAll(){
+  document.getElementById('week-lbl').textContent=getWeekLabel();
+  renderGrid();
+  renderCountBar();
+  renderPreview();
+  renderShop();
+  renderCook();
+}
+
+function setView(v,btn){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  btn.classList.add('active');
+}
+
+loadState();
+</script>
+</body>
+</html>
